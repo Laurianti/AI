@@ -72,4 +72,28 @@ internal static class PostgresUtils
         sourceBuilder.UseVector();
         return sourceBuilder.Build();
     }
+
+    // Npgsql's .NET Standard build defines its own copies of DbDataSource, DbBatch, DbBatchCommand and
+    // DbBatchCommandCollection, while its .NET 8+ build uses the ones in System.Data.Common and does not forward them.
+    // Our .NET Standard build is what .NET 8 and 9 apps load, so it must not reference members declared on those four
+    // types (for example DbDataSource.ConnectionString or DbBatch.ExecuteNonQueryAsync), or those apps fail with a
+    // TypeLoadException. The helpers below reach the same functionality through Npgsql's own types, System.Data types
+    // or interfaces; PostgresNetStandardBuildTests checks the compiled .NET Standard build.
+
+    internal static string GetDatabaseName(NpgsqlDataSource dataSource)
+    {
+        using NpgsqlConnection connection = dataSource.CreateConnection();
+        return new NpgsqlConnectionStringBuilder(connection.ConnectionString).Database!;
+    }
+
+    internal static void ClearBatchCommands(NpgsqlBatch batch)
+        => ((ICollection<NpgsqlBatchCommand>)batch.BatchCommands).Clear();
+
+    internal static async Task ExecuteBatchNonQueryAsync(NpgsqlBatch batch, CancellationToken cancellationToken)
+    {
+        using NpgsqlDataReader reader = await batch.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false))
+        {
+        }
+    }
 }

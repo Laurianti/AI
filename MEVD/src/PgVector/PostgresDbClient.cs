@@ -16,7 +16,8 @@ internal sealed class NpgsqlDataSourceArc(NpgsqlDataSource dataSource) : IDispos
     {
         if (Interlocked.Decrement(ref _referenceCount) == 0)
         {
-            dataSource.Dispose();
+            // Through IDisposable: see PostgresUtils for why the DbDataSource members are not called directly.
+            ((IDisposable)dataSource).Dispose();
         }
     }
 

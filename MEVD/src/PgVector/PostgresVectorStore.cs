@@ -46,7 +46,7 @@ public sealed class PostgresVectorStore : VectorStore
         _embeddingGenerator = options?.EmbeddingGenerator;
         _dataSource = dataSource;
         _dataSourceArc = ownsDataSource ? new NpgsqlDataSourceArc(dataSource) : null;
-        _databaseName = new NpgsqlConnectionStringBuilder(dataSource.ConnectionString).Database!;
+        _databaseName = PostgresUtils.GetDatabaseName(dataSource);
 
         _metadata = new()
         {

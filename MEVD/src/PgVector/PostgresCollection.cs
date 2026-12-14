@@ -106,7 +106,7 @@ public class PostgresCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRe
 
         _dataSource = dataSource;
         _dataSourceArc = dataSourceArc;
-        _databaseName = new NpgsqlConnectionStringBuilder(dataSource.ConnectionString).Database!;
+        _databaseName = PostgresUtils.GetDatabaseName(dataSource);
         _schema = options.Schema;
 
         _collectionMetadata = new()
@@ -500,12 +500,12 @@ public class PostgresCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRe
 
             if (!extensionAlreadyExisted)
             {
-                batch.BatchCommands.Clear();
+                PostgresUtils.ClearBatchCommands(batch);
                 batch.BatchCommands.Add(new NpgsqlBatchCommand("CREATE EXTENSION IF NOT EXISTS vector"));
 
                 try
                 {
-                    await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    await PostgresUtils.ExecuteBatchNonQueryAsync(batch, cancellationToken).ConfigureAwait(false);
                 }
                 catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
                 {
@@ -524,7 +524,7 @@ public class PostgresCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRe
                 await connection.ReloadTypesAsync().ConfigureAwait(false);
             }
 
-            batch.BatchCommands.Clear();
+            PostgresUtils.ClearBatchCommands(batch);
 
             // Now create the table and any indexes.
             // Note that this must be done in a separate batch/transaction as the creation of the extension above.
@@ -538,7 +538,7 @@ public class PostgresCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRe
                         PostgresSqlBuilder.BuildCreateIndexSql(_schema, Name, column, kind, function, isVector, isFullText, fullTextLanguage, ifNotExists)));
             }
 
-            await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await PostgresUtils.ExecuteBatchNonQueryAsync(batch, cancellationToken).ConfigureAwait(false);
         }
     }
 
