@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <AssemblyName>CommunityToolkit.VectorData.PgVector.UnitTests</AssemblyName>
@@ -27,6 +27,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PgVector\PgVector.csproj" />
+    <!-- Builds the .NET Standard asset that .NET 8 and 9 apps load, for PostgresNetStandardBuildTests. -->
+    <ProjectReference Include="..\..\src\PgVector\PgVector.csproj" SetTargetFramework="TargetFramework=netstandard2.0" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>PgVectorNetStandardAssembly</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\..\src\PgVector\bin\$(Configuration)\netstandard2.0\CommunityToolkit.VectorData.PgVector.dll</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
 </Project>
