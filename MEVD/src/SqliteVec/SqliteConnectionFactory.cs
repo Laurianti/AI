@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using Microsoft.Data.Sqlite;
@@ -42,7 +42,11 @@ internal static class SqliteConnectionFactory
         }
         catch
         {
+#if NET
             await connection.DisposeAsync().ConfigureAwait(false);
+#else
+            connection.Dispose();
+#endif
             throw;
         }
     }

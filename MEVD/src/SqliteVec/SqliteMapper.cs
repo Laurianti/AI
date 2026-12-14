@@ -55,7 +55,24 @@ internal sealed class SqliteMapper<TRecord>(CollectionModel model)
 
                 var floats = new float[length / 4];
                 var bytes = MemoryMarshal.Cast<float, byte>(floats.AsSpan());
+#if NET
                 stream.ReadExactly(bytes);
+#else
+                var buffer = new byte[bytes.Length];
+                var totalRead = 0;
+                while (totalRead < buffer.Length)
+                {
+                    var read = stream.Read(buffer, totalRead, buffer.Length - totalRead);
+                    if (read == 0)
+                    {
+                        throw new EndOfStreamException();
+                    }
+
+                    totalRead += read;
+                }
+
+                buffer.AsSpan().CopyTo(bytes);
+#endif
 
                 property.SetValueAsObject(
                     record,
@@ -94,8 +111,10 @@ internal sealed class SqliteMapper<TRecord>(CollectionModel model)
             Type t when t == typeof(Guid) => reader.GetGuid(ordinal),
             Type t when t == typeof(DateTime) => reader.GetDateTime(ordinal),
             Type t when t == typeof(DateTimeOffset) => reader.GetFieldValue<DateTimeOffset>(ordinal),
+#if NET
             Type t when t == typeof(DateOnly) => reader.GetFieldValue<DateOnly>(ordinal),
             Type t when t == typeof(TimeOnly) => reader.GetFieldValue<TimeOnly>(ordinal),
+#endif
             Type t when t == typeof(byte[]) => (byte[])reader[ordinal],
             Type t when t == typeof(ReadOnlyMemory<float>) => (byte[])reader[ordinal],
             Type t when t == typeof(Embedding<float>) => (byte[])reader[ordinal],
